@@ -1,0 +1,38 @@
+{
+  "name": "house-boq",
+  "private": true,
+  "version": "0.2.0",
+  "license": "MIT",
+  "description": "Local house BOQ calculator: plans in, bill of quantities out",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LakshanWeerasinghe/house-boq.git"
+  },
+  "homepage": "https://github.com/LakshanWeerasinghe/house-boq#readme",
+  "bugs": {
+    "url": "https://github.com/LakshanWeerasinghe/house-boq/issues"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "build": "pnpm --filter @house-boq/web build",
+    "start": "pnpm --filter @house-boq/server start",
+    "test": "pnpm --filter @house-boq/engine test",
+    "typecheck": "pnpm -r typecheck",
+    "screenshots": "node scripts/screenshots.mjs",
+    "check": "pnpm typecheck && pnpm test && pnpm build"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "packageManager": "pnpm@10.11.0",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "@napi-rs/canvas"
+    ]
+  },
+  "devDependencies": {
+    "puppeteer-core": "^25.18.1"
+  }
+}

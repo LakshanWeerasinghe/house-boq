@@ -1,0 +1,24 @@
+# dependencies and builds
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+
+# local data: the app keeps it outside the repository, but never commit
+# a data folder left here by an older version or set with BOQ_DATA_DIR
+data/
+*.db
+*.db-shm
+*.db-wal
+
+# environment and secrets
+.env
+.env.*
+!.env.example
+
+# logs and OS / editor files
+*.log
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
