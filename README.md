@@ -1,0 +1,109 @@
+# House BOQ
+
+A local app that turns a house's drawings into a priced bill of quantities, by building stage, in English and Sinhala.
+
+- **Drawings in.** Upload the architect's and structural PDFs or photos. Claude Code reads them in the background and proposes the quantities.
+- **You review.** Every proposed figure shows the sheet it came from and how sure the reader was. Nothing is used until you accept it.
+- **No drawings?** Type the floors, sizes and quantities yourself, or start from rough figures worked out from the floor areas.
+- **Boundary walls too.** A wall project takes the length, rubble base, block height, columns and openings, and prices the rubble, blocks, concrete, steel and labour.
+- **Worksheets out.** Price the building with your own material prices and a contractor's rate card. Keep several versions, print them as PDF, and log payments against them.
+
+Built for houses of one to four floors and for Sri Lankan site practice: feet and inches, cubes and cft, 50 kg cement bags, steel in 6 m or 12 m bars.
+
+![Worksheet overview](docs/screenshots/10-overview.png)
+
+## Quick start
+
+You need Node 22.13 or newer and pnpm. Reading drawings also needs [Claude Code](https://claude.com/claude-code) installed and signed in; everything else works without it.
+
+**On a Mac, double-click `House BOQ.command`** in this folder. A Terminal window opens, the app installs and builds itself the first time, and your browser opens at http://127.0.0.1:4870. Keep the window open while you work; close it (or press Control-C) to stop the app. Double-clicking again while it is running only opens the browser.
+
+Or from a terminal:
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm build
+```
+
+```bash
+pnpm start
+```
+
+Then open http://127.0.0.1:4870.
+
+Create a profile (tick "Add the sample house" to get a finished example), and follow the [user guide](docs/USER-GUIDE.md).
+
+For development, `pnpm dev` runs the server on port 4870 and the web app with hot reload on http://127.0.0.1:5174.
+
+## How it fits together
+
+```
+drawings ─▶ agent proposal ─▶ review ─┐
+                                      ├─▶ building (floors, element types, quantities)
+typed measurements ───────────────────┘                │
+                                                       ▼
+master data (prices, rate cards, wall units, mixes) ─▶ worksheet ─▶ stage tables, work costs, PDF, payments
+     ▲
+standard master data (Admin) ── new profiles, "Update prices", "Replace all"
+```
+
+**⚙ Admin** keeps the standard master data that new profiles start from, pushes its prices to existing profiles (with a comparison first and undo after), and can lock profiles' master data behind an optional PIN. See the [user guide](docs/USER-GUIDE.md#8-admin).
+
+| Part | What it is |
+|---|---|
+| `packages/engine` | The calculation: element sizes to concrete and steel, measured quantities to materials and labour, rows to totals |
+| `apps/server` | A local server that stores data in SQLite, renders PDF pages to images and runs the agent |
+| `apps/web` | The React screens |
+| `agent/` | The instructions the plan-reading agent follows |
+
+More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). What is in and out of scope is in [docs/USE-CASES.md](docs/USE-CASES.md).
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `pnpm dev` | Server and web app in watch mode |
+| `pnpm build` | Builds the web app into `apps/web/dist` |
+| `pnpm start` | Serves the API and the built web app on port 4870 |
+| `./House\ BOQ.command` | The same from one file: installs and builds when needed, starts the server, opens the browser |
+| `pnpm test` | Engine tests, including the check against the original estimate |
+| `pnpm typecheck` | TypeScript check of all three packages |
+| `pnpm screenshots` | Retakes the screenshots in `docs/screenshots` (the app must be running) |
+
+## Settings
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PORT` | `4870` | Port of the local server |
+| `BOQ_DATA_DIR` | your user data folder (see below) | Where the database and uploaded drawings are kept |
+| `BOQ_CLAUDE_BIN` | `claude` | Path to the Claude Code program |
+| `BOQ_AGENT_MODEL` | Claude Code's default | Model for the plan reader |
+| `BOQ_AGENT_BUDGET_USD` | none | Spending cap for one reading, where Claude Code enforces one |
+| `BOQ_RESET_ADMIN_PIN` | unset | `1` removes a forgotten admin PIN at start-up |
+
+## Your data
+
+Everything is kept in one folder outside this repository, so nothing you enter can be committed by mistake: one SQLite file (`boq.db`) and the uploaded drawings.
+
+| System | Folder |
+|---|---|
+| macOS | `~/Library/Application Support/House BOQ` |
+| Windows | `%APPDATA%\House BOQ` |
+| Linux | `$XDG_DATA_HOME/house-boq` (usually `~/.local/share/house-boq`) |
+
+Set `BOQ_DATA_DIR` to keep it somewhere else. Versions before 0.2 kept it in `data/` inside the repository; the server moves that folder to the new place the first time it starts. The server prints the folder it uses, and `GET /api/health` reports it.
+
+To back up or move a profile without its drawings, use **Export** on the Profiles page.
+
+Drawings leave this computer only when you press **Read the drawings**; the page images are then sent to Claude through your Claude Code login.
+
+## Accuracy
+
+The figures are estimates. Quantities read from drawings should be checked against the sheets (the review screen links each one to its page), and the default prices and rates are rough 2026 market figures that you should replace with your own in Master data. The rough-figure helper for houses without drawings uses ratios from one typical brick house.
+
+## License
+
+[MIT](LICENSE)
