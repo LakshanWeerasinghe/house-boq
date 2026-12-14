@@ -40,14 +40,35 @@ For development, `pnpm dev` runs the server on port 4870 and the web app with ho
 
 ## How it fits together
 
-```
-drawings ─▶ agent proposal ─▶ review ─┐
-                                      ├─▶ building (floors, element types, quantities)
-typed measurements ───────────────────┘                │
-                                                       ▼
-master data (prices, rate cards, wall units, mixes) ─▶ worksheet ─▶ stage tables, work costs, PDF, payments
-     ▲
-standard master data (Admin) ── new profiles, "Update prices", "Replace all"
+```mermaid
+flowchart TD
+  subgraph measure ["1 · Measure"]
+    drawings["Drawings<br/><small>PDF or photos</small>"] --> agent["Plan reader<br/><small>Claude Code, headless</small>"]
+    agent --> proposal["Proposal<br/><small>each value with source and confidence</small>"]
+    proposal --> review{"You review"}
+    typed["Typed measurements<br/><small>or rough figures from floor areas</small>"]
+    wall["Boundary wall sizes"]
+  end
+
+  review -- accepted values --> building
+  typed --> building
+  wall --> building
+  building["Building<br/><small>floors · element types · quantities per stage</small>"]
+
+  subgraph price ["2 · Price"]
+    standard["Standard master data<br/><small>kept in Admin</small>"] -- "new profiles · Update prices · Replace all" --> master["Profile master data<br/><small>prices · rate cards · wall units · mixes</small>"]
+  end
+
+  building --> worksheet
+  master -- "copied when the worksheet is made" --> worksheet
+  worksheet["Worksheet<br/><small>a priced copy; later price changes do not move it</small>"]
+
+  subgraph out ["3 · Use"]
+    tables["Stage tables<br/>and work costs"]
+    pdf["PDF report<br/>and CSV"]
+    pay["Payment log"]
+  end
+  worksheet --> tables & pdf & pay
 ```
 
 **⚙ Admin** keeps the standard master data that new profiles start from, pushes its prices to existing profiles (with a comparison first and undo after), and can lock profiles' master data behind an optional PIN. See the [user guide](docs/USER-GUIDE.md#8-admin).
