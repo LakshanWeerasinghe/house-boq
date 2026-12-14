@@ -6,6 +6,7 @@ A local app that turns a house's drawings into a priced bill of quantities, by b
 - **You review.** Every proposed figure shows the sheet it came from and how sure the reader was. Nothing is used until you accept it.
 - **No drawings?** Type the floors, sizes and quantities yourself, or start from rough figures worked out from the floor areas.
 - **Boundary walls too.** A wall project takes the length, rubble base, block height, columns and openings, and prices the rubble, blocks, concrete, steel and labour.
+- **Chat to change it.** The ✦ Assistant panel takes plain requests and short commands (`/draft`, `/parapet`, `/prices`, `/check` …) with PDFs, photos or pasted screenshots attached. Claude Code makes the edits in the background through the app's own tools; you see every change before it is used.
 - **Worksheets out.** Price the building with your own material prices and a contractor's rate card. Keep several versions, print them as PDF, and log payments against them.
 
 Built for houses of one to four floors and for Sri Lankan site practice: feet and inches, cubes and cft, 50 kg cement bags, steel in 6 m or 12 m bars.
@@ -69,6 +70,10 @@ flowchart TD
     pay["Payment log"]
   end
   worksheet --> tables & pdf & pay
+
+  chat["✦ Assistant<br/><small>plain requests and /commands, with PDFs and screenshots</small>"]
+  chat -. "changes you choose to use" .-> building
+  chat -. "changes you choose to use" .-> worksheet
 ```
 
 **⚙ Admin** keeps the standard master data that new profiles start from, pushes its prices to existing profiles (with a comparison first and undo after), and can lock profiles' master data behind an optional PIN. See the [user guide](docs/USER-GUIDE.md#8-admin).
@@ -78,7 +83,7 @@ flowchart TD
 | `packages/engine` | The calculation: element sizes to concrete and steel, measured quantities to materials and labour, rows to totals |
 | `apps/server` | A local server that stores data in SQLite, renders PDF pages to images and runs the agent |
 | `apps/web` | The React screens |
-| `agent/` | The instructions the plan-reading agent follows |
+| `agent/` | The instructions the plan-reading agent and the chat assistant follow, and the assistant's skills (`agent/skills`) |
 
 More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). What is in and out of scope is in [docs/USE-CASES.md](docs/USE-CASES.md).
 
@@ -90,7 +95,7 @@ More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). What is in and out of scop
 | `pnpm build` | Builds the web app into `apps/web/dist` |
 | `pnpm start` | Serves the API and the built web app on port 4870 |
 | `./House\ BOQ.command` | The same from one file: installs and builds when needed, starts the server, opens the browser |
-| `pnpm test` | Engine tests, including the check against the original estimate |
+| `pnpm test` | Engine tests (including the check against the original estimate and the assistant's tools) and the server's chat tests |
 | `pnpm typecheck` | TypeScript check of all three packages |
 | `pnpm screenshots` | Retakes the screenshots in `docs/screenshots` (the app must be running) |
 
@@ -102,7 +107,8 @@ More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). What is in and out of scop
 | `BOQ_DATA_DIR` | your user data folder (see below) | Where the database and uploaded drawings are kept |
 | `BOQ_CLAUDE_BIN` | `claude` | Path to the Claude Code program |
 | `BOQ_AGENT_MODEL` | Claude Code's default | Model for the plan reader |
-| `BOQ_AGENT_BUDGET_USD` | none | Spending cap for one reading, where Claude Code enforces one |
+| `BOQ_CHAT_MODEL` | `BOQ_AGENT_MODEL` | Model for the chat assistant |
+| `BOQ_AGENT_BUDGET_USD` | none | Spending cap for one reading or one chat answer, where Claude Code enforces one |
 | `BOQ_RESET_ADMIN_PIN` | unset | `1` removes a forgotten admin PIN at start-up |
 
 ## Your data

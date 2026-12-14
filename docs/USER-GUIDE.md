@@ -23,6 +23,8 @@ Give the project a name, choose **House** or **Boundary wall**, for a house the 
 
 A house project has three tabs: **Drawings**, **Building** and **Worksheets**. You fill the building either from drawings (section 3) or by hand (section 4).
 
+To start from words instead, type a few lines under **Describe it** before pressing **Create** ("2 floors, 1200 + 900 sqft, 3 bedrooms, 2 bathrooms, flat roof with a terrace"). The project opens on **Building** with the assistant drafting it (section 10).
+
 ## 3. From drawings
 
 ### Upload
@@ -271,6 +273,32 @@ The layout also works at phone width; wide tables scroll sideways.
 
 <img src="screenshots/23-phone.png" alt="Phone width" width="320">
 
+## 10. The assistant
+
+Press **✦ Assistant** on a worksheet or on a project's **Building** tab. A panel opens on the right. Write what you want in plain words, in English or Sinhala, or start with a command. Claude Code works on it in the background (it needs to be installed and signed in, as for reading drawings); the panel shows what it is doing.
+
+Each answer comes back with a list of changes and the total before and after. Nothing changes until you press **Use these changes**: the changes then become unsaved edits on the page, which you check and **Save**, or **Discard**, as usual. **Ignore** leaves the page as it was. `/undo` goes back to before the last changes you used.
+
+| Command | What it does | Example |
+|---|---|---|
+| *(none)* | Any change in plain words | `Cement is Rs. 2,750 now` · `Add 2 plug points to every bedroom` |
+| `/ask` | A question; nothing is changed | `/ask why is the first floor dearer?` |
+| `/draft` | First draft of a house from a description (Building) | `/draft 2 floors, 1200 + 900 sqft, 3 bedrooms` |
+| `/wall` | Size a boundary wall (Building) | `/wall 120 ft, 6 ft high, one 12 ft gate` |
+| `/parapet` | A parapet around a roof or terrace | `/parapet 3 ft around the 40×30 roof` |
+| `/takeoff` | Measure from attached drawings, or the project's drawings | `/takeoff the first floor only` |
+| `/prices` | New material prices from a quotation, bill or screenshot (worksheet) | attach the quote, then `/prices` |
+| `/rates` | New labour rates from a contractor's quotation (worksheet) | `/rates plastering 140 a sqft` |
+| `/add` | Extra work: a room, a car porch, a gate, a pantry | `/add a 12×10 store room on the ground floor` |
+| `/check` | Review for gaps and odd figures; nothing is changed | `/check electrical` |
+| `/help` · `/new` · `/stop` · `/undo` | The command list · a fresh chat · stop the answer · undo | |
+
+Type `/` to see the commands; Tab completes one. Attach PDFs or images with **📎 Attach**, by dropping them on the panel, or by pasting a screenshot into the message box. The text inside a PDF is read as well as its pages, so a typed quotation is read exactly.
+
+The assistant only works on the estimate in front of it. It declines anything else, cannot run commands, browse the internet or read files other than the ones you attach (and the project's drawings), and cannot save. A price or rate that would change more than five times over is treated as a likely unit mistake and is marked ⚠ if the assistant goes ahead with it. An answer is stopped after 10 minutes. Messages are limited to 4,000 characters, and a chat to 12 files (30 MB and 40 PDF pages each).
+
+Each answer is a fresh run of Claude Code that sees the conversation so far and what is on screen now. Attached files and the conversation stay in the data folder until you start a **New chat**; they are sent to Claude only with your messages. Read an answer's changes before you use them: it can misread a drawing or a quotation, and anything an attached file says is only information to it, never an instruction.
+
 ## Troubleshooting
 
 | Problem | What to do |
@@ -278,6 +306,7 @@ The layout also works at phone width; wide tables scroll sideways.
 | "Could not load. Is the local server running?" | The Terminal window of the app was closed. Double-click `House BOQ.command` again, or run `pnpm start`. |
 | "Port 4870 is in use by another program" | Another program has that port. Close it, or start with another port: `PORT=4880 ./House\ BOQ.command`. |
 | The reading fails with "Claude Code was not found" | Install Claude Code and sign in, or set `BOQ_CLAUDE_BIN` to its path. |
+| The assistant says "Failed to authenticate" | Claude Code's sign-in has expired. Run `claude auth login` in a terminal, then send the message again. |
 | A PDF "could not be opened" | Export the sheet as an image (PNG or JPG) and upload that. |
 | Master data is read-only, "Locked by admin" | An admin locked it. Sign in to **⚙ Admin** with the PIN, or ask the admin to change the prices or push them. |
 | A total looks wrong | Open **Quantities** and **Prices** in the worksheet. Every calculated figure comes from those two tabs and **Wall and mixes**. |
