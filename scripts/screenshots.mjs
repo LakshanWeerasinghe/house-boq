@@ -1,7 +1,9 @@
 // Takes the screenshots used in the docs. Start the app first (pnpm build && pnpm start), then:
 //   pnpm screenshots
 // Options (environment): BASE (default http://127.0.0.1:4870), CHROME (path to Chrome or Chromium),
-// PLANS_PROJECT (id of a project that has drawings and a proposal, for the drawings and review shots).
+// PLANS_PROJECT (id of a project that has drawings and a proposal, for the drawings and review shots),
+// ASSISTANT_SHOTS=1 (also the assistant shots; start the app with BOQ_CLAUDE_BIN=scripts/demo-claude.mjs so the
+// replies are the scripted, repeatable ones and nothing is spent).
 // Those three shots show the project's drawings and what the agent read from them: use drawings you are
 // free to publish, not a client's or your own house.
 import fs from 'node:fs';
@@ -88,6 +90,34 @@ await open(`${ws}/payments`, 1500); await shot('17-payments');
 await open(`${ws}/overview`, 900); await clickText('Print / PDF'); await sleep(1800); await shot('18-pdf');
 await page.keyboard.press('Escape'); await clickText('Close'); await sleep(200);
 
+/* the assistant: a price update from an attached quotation, the command menu, and a first draft from a description */
+if (process.env.ASSISTANT_SHOTS) {
+  const finished = async (kind, id) => {
+    for (let i = 0; i < 150; i++) { const c = await api('GET', `/chats?kind=${kind}&id=${id}`); if (!c.running) return c; await sleep(200); }
+    throw new Error('the assistant did not finish');
+  };
+  const chat = await api('GET', `/chats?kind=worksheet&id=${sheet.id}`), fd = new FormData();
+  fd.append('files', new Blob([quotationPdf()], { type: 'application/pdf' }), 'quotation.pdf');
+  if (!(await fetch(`${BASE}/api/chats/${chat.id}/attachments`, { method: 'POST', body: fd })).ok) throw new Error('could not attach the quotation');
+  await api('POST', `/chats/${chat.id}/messages`, { command: 'prices', text: 'use the attached quotation', base: (await api('GET', `/worksheets/${sheet.id}`)).data });
+  const done = await finished('worksheet', sheet.id);
+  if (done.messages.at(-1).status !== 'done') throw new Error('Start the app with BOQ_CLAUDE_BIN=scripts/demo-claude.mjs for the assistant shots.');
+  await open(`${ws}/overview`, 900); await clickText('✦ Assistant'); await sleep(800);
+  const showLastQuestion = () => page.evaluate(() => { const l = document.querySelector('.asst-list'), q = [...l.querySelectorAll('.msg.me')].pop(); l.scrollTop = q.offsetTop - 12; });
+  await showLastQuestion(); await shot('29-assistant');
+  await page.focus('.asst textarea'); await page.keyboard.type('/'); await sleep(400); await shot('30-assistant-commands');
+  await page.keyboard.press('Backspace');
+
+  const described = await api('POST', `/profiles/${profile.id}/projects`, { name: 'Two-storey house (described)', floors: 1 });
+  const dchat = await api('GET', `/chats?kind=project&id=${described.id}`);
+  await api('POST', `/chats/${dchat.id}/messages`, { command: 'draft', base: described.model,
+    text: '2 floors: ground floor 1200 sqft, first floor 950 sqft. 3 bedrooms (1 downstairs), 3 bathrooms (1 down, 2 up), one kitchen. 6 inch cement block walls. Flat roof with a terrace and a 3 ft parapet.' });
+  await finished('project', described.id);
+  await open(`${u}/p/${described.id}/building/floors`, 1000); await clickText('✦ Assistant'); await sleep(800);
+  await clickText('Use these changes'); await sleep(600);   // the draft on the page, unsaved
+  await showLastQuestion(); await shot('31-assistant-draft');
+}
+
 /* update from master data: change two prices in master data, then open the dialog */
 const master = await api('GET', `/profiles/${profile.id}/master`);
 master.materials.find(m => m.key === 'cement').price = 2650; master.rateCards[0].rates.find(r => r.key === 'slab').rate = 380;
@@ -124,3 +154,18 @@ if (plans) {
 await browser.close();
 if (!process.env.KEEP_DEMO) await api('DELETE', `/profiles/${profile.id}`);
 console.log('Done.');
+
+/** A one-page supplier quotation, for the assistant shots. */
+function quotationPdf() {
+  const lines = ['Lanka Hardware Stores - Quotation', 'Date: 14/12/2026', '', 'Cement 50 kg bag                         Rs. 2,800',
+    'River sand, per cube                     Rs. 18,500', 'Tor steel T12, 12 m bar                  Rs. 3,350', 'PVC pipes and fittings (lump sum)    Rs. 65,000', '', 'Prices valid for 7 days.'];
+  const st = lines.map((l, i) => `BT /F1 ${i ? 13 : 18} Tf 60 ${720 - i * 26} Td (${l}) Tj ET`).join('\n');
+  const objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    `<< /Length ${st.length} >>\nstream\n${st}\nendstream`, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+  let out = '%PDF-1.4\n'; const offs = [];
+  objs.forEach((o, i) => { offs.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const x = out.length;
+  return out + `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF\n`;
+}
+

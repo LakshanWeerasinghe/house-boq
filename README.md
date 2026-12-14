@@ -87,6 +87,26 @@ flowchart TD
 
 More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). What is in and out of scope is in [docs/USE-CASES.md](docs/USE-CASES.md).
 
+## The assistant
+
+Press **✦ Assistant** on a worksheet or a building and ask in plain words, or start with a command. Attach a supplier's quotation, a contractor's rate list, a drawing or a screenshot. Claude Code works on a copy in the background, using only the app's own tools, and the answer comes back as a list of changes with the total before and after. Nothing changes until you press **Use these changes**, and nothing is saved until you press **Save**.
+
+![The assistant updating prices from an attached quotation](docs/screenshots/29-assistant.png)
+
+A new project can start from a description: type it under **Describe it**, and the assistant drafts the building.
+
+![A two-storey house drafted from a description](docs/screenshots/31-assistant-draft.png)
+
+| Command | What it does |
+|---|---|
+| `/draft` · `/wall` | First draft of a house, or the sizes of a boundary wall, from a description |
+| `/parapet` · `/add` | A parapet wall; extra work such as a room, a car porch or a gate |
+| `/takeoff` | Measure from attached drawings or the project's drawings |
+| `/prices` · `/rates` | New material prices or labour rates from a quotation or screenshot |
+| `/check` · `/ask` | Review the estimate, or ask a question; nothing is changed |
+
+It keeps to the estimate: it declines anything else, cannot run commands or reach the internet, treats attached files as information rather than instructions, and asks for confirmation before a price moves more than five times. See [the user guide](docs/USER-GUIDE.md#10-the-assistant) and [how it works](docs/ARCHITECTURE.md#4-the-assistant).
+
 ## Commands
 
 | Command | Does |
@@ -97,7 +117,7 @@ More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). What is in and out of scop
 | `./House\ BOQ.command` | The same from one file: installs and builds when needed, starts the server, opens the browser |
 | `pnpm test` | Engine tests (including the check against the original estimate and the assistant's tools) and the server's chat tests |
 | `pnpm typecheck` | TypeScript check of all three packages |
-| `pnpm screenshots` | Retakes the screenshots in `docs/screenshots` (the app must be running) |
+| `pnpm screenshots` | Retakes the screenshots in `docs/screenshots` (the app must be running). For the assistant shots, start the app with `BOQ_CLAUDE_BIN=scripts/demo-claude.mjs` and set `ASSISTANT_SHOTS=1`: a scripted stand-in makes the tool calls, so nothing is spent |
 
 ## Settings
 

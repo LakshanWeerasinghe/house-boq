@@ -25,6 +25,8 @@ A house project has three tabs: **Drawings**, **Building** and **Worksheets**. Y
 
 To start from words instead, type a few lines under **Describe it** before pressing **Create** ("2 floors, 1200 + 900 sqft, 3 bedrooms, 2 bathrooms, flat roof with a terrace"). The project opens on **Building** with the assistant drafting it (section 10).
 
+![A building drafted from a description](screenshots/31-assistant-draft.png)
+
 ## 3. From drawings
 
 ### Upload
@@ -277,6 +279,8 @@ The layout also works at phone width; wide tables scroll sideways.
 
 Press **✦ Assistant** on a worksheet or on a project's **Building** tab. A panel opens on the right. Write what you want in plain words, in English or Sinhala, or start with a command. Claude Code works on it in the background (it needs to be installed and signed in, as for reading drawings); the panel shows what it is doing.
 
+![The assistant on a worksheet](screenshots/29-assistant.png)
+
 Each answer comes back with a list of changes and the total before and after. Nothing changes until you press **Use these changes**: the changes then become unsaved edits on the page, which you check and **Save**, or **Discard**, as usual. **Ignore** leaves the page as it was. `/undo` goes back to before the last changes you used.
 
 | Command | What it does | Example |
@@ -292,6 +296,8 @@ Each answer comes back with a list of changes and the total before and after. No
 | `/add` | Extra work: a room, a car porch, a gate, a pantry | `/add a 12×10 store room on the ground floor` |
 | `/check` | Review for gaps and odd figures; nothing is changed | `/check electrical` |
 | `/help` · `/new` · `/stop` · `/undo` | The command list · a fresh chat · stop the answer · undo | |
+
+![The command menu](screenshots/30-assistant-commands.png)
 
 Type `/` to see the commands; Tab completes one. Attach PDFs or images with **📎 Attach**, by dropping them on the panel, or by pasting a screenshot into the message box. The text inside a PDF is read as well as its pages, so a typed quotation is read exactly.
 
