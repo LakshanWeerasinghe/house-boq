@@ -6,3 +6,4 @@ export { sampleWorksheet } from './sample/index.ts';
 export * from './boundary.ts';
 export * from './admin.ts';
 export * from './guards.ts';
+export * from './assistant.ts';
