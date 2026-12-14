@@ -11,11 +11,20 @@ export function profileTabs(uid: string): Tab[] {
 
 export function Projects({ profileId }: { profileId: string }) {
   const profiles = useLoad(() => api.profiles(), []), { data, error, reload } = useLoad(() => api.projects(profileId), [profileId]);
-  const [name, setName] = useState(''), [floors, setFloors] = useState(2), [kind, setKind] = useState<'house' | 'boundary'>('house');
+  const [name, setName] = useState(''), [floors, setFloors] = useState(2), [kind, setKind] = useState<'house' | 'boundary'>('house'), [describe, setDescribe] = useState('');
   const profile = profiles.data?.find(p => p.id === profileId);
   if (!data || !profiles.data) return <Shell><Loading error={error || profiles.error} /></Shell>;
   if (!profile) return <Shell><main><p className="banner">{t('notFound')}</p></main></Shell>;
-  const create = async () => { if (!name.trim()) return; const p = await api.createProject(profileId, { name: name.trim(), floors, kind }); go('u', profileId, 'p', p.id, kind === 'boundary' ? 'building' : 'plans'); };
+  const create = async () => {
+    if (!name.trim()) return;
+    const p = await api.createProject(profileId, { name: name.trim(), floors, kind });
+    if (describe.trim()) {
+      // the building page opens the assistant with this as its first message
+      try { sessionStorage.setItem('boq.assist.' + p.id, JSON.stringify({ text: describe.trim(), command: kind === 'boundary' ? 'wall' : 'draft' })); } catch { /* storage blocked: no first message */ }
+      go('u', profileId, 'p', p.id, 'building'); return;
+    }
+    go('u', profileId, 'p', p.id, kind === 'boundary' ? 'building' : 'plans');
+  };
   return <Shell crumbs={[{ label: t('profiles'), href: '#/' }, { label: profile.name }]} tabs={profileTabs(profileId)} current="projects">
     <main>
       <div className="pagehead">
@@ -39,7 +48,9 @@ export function Projects({ profileId }: { profileId: string }) {
           <input className="in" value={name} maxLength={80} placeholder={t('projectName')} aria-label={t('projectName')} onChange={e => setName(e.target.value)} />
           <div className="seg" role="radiogroup" aria-label={t('projectKind')}>{(['house', 'boundary'] as const).map(k => <button key={k} type="button" role="radio" aria-checked={kind === k} className={'btn sm' + (kind === k ? ' primary' : '')} onClick={() => setKind(k)}>{t(k === 'house' ? 'kindHouse' : 'kindBoundary')}</button>)}</div>
           {kind === 'house' && <label className="uplift">{t('floors')} <select className="in" style={{ width: 72 }} value={floors} onChange={e => setFloors(+e.target.value)}>{Array.from({ length: MAX_FLOORS }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select></label>}
-          <div className="foot"><button className="btn primary" disabled={!name.trim()}>{t('create')}</button></div>
+          <label className="lbl" htmlFor="np-describe">{t('asstDescribe')}</label>
+          <textarea id="np-describe" className="in describe" value={describe} maxLength={2000} placeholder={t(kind === 'boundary' ? 'asstDescribeWall' : 'asstDescribeHint')} onChange={e => setDescribe(e.target.value)} />
+          <div className="foot"><button className="btn primary" disabled={!name.trim()}>{describe.trim() ? `✦ ${t('create')}` : t('create')}</button></div>
         </form>
       </div>
     </main>

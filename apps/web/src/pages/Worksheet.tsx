@@ -5,6 +5,7 @@ import { nm, t } from '../i18n';
 import { ArmButton, Loading, Modal, Shell, fmtq, go, href, money, slugify, toast, useLoad, type Tab } from '../lib';
 import { buildCsv, loadFonts, pdfBlob, renderReport, type PdfOpts } from '../pdf';
 import { Costs, Overview, Payments, Prices, Quantities, Settings, StageView, type WsProps } from '../ws/views';
+import { Assistant } from '../chat/Assistant';
 
 type Edit = { name: string; data: Worksheet; dirty: boolean };
 const draftKey = (id: string) => 'boq.draft.' + id;
@@ -13,7 +14,7 @@ function writeDraft(id: string, e: Edit | null) { try { if (e) sessionStorage.se
 
 export function WorksheetPage({ uid, pid, wid, tab }: { uid: string; pid: string; wid: string; tab: string }) {
   const profiles = useLoad(() => api.profiles(), []), proj = useLoad(() => api.project(pid), [pid]), sheets = useLoad(() => api.sheets(pid), [pid]), loaded = useLoad(() => api.sheet(wid), [wid]);
-  const [doc, setDoc] = useState<SheetDoc | null>(null), [edit, setEdit] = useState<Edit | null>(null), [pdf, setPdf] = useState(false), [upd, setUpd] = useState<MasterData | null>(null);
+  const [doc, setDoc] = useState<SheetDoc | null>(null), [edit, setEdit] = useState<Edit | null>(null), [pdf, setPdf] = useState(false), [upd, setUpd] = useState<MasterData | null>(null), [assist, setAssist] = useState(false);
   const editRef = useRef<Edit | null>(null); editRef.current = edit;
   useEffect(() => { if (!loaded.data) return; setDoc(loaded.data); const d = readDraft(wid); if (d) { setEdit(d); if (d.dirty) toast(t('draftBack')); } /* eslint-disable-next-line */ }, [loaded.data]);
   useEffect(() => { if (!edit?.dirty) return; const on = (e: BeforeUnloadEvent) => { e.preventDefault(); }; window.addEventListener('beforeunload', on); return () => window.removeEventListener('beforeunload', on); }, [edit?.dirty]);
@@ -27,6 +28,11 @@ export function WorksheetPage({ uid, pid, wid, tab }: { uid: string; pid: string
   const enterEdit = (data = doc.data, dirty = false) => { const e = { name: doc.name, data: clone(data), dirty }; setEdit(e); writeDraft(wid, e); };
   const save = async () => { if (!edit) return; const d = await api.saveSheet(wid, { name: edit.name.trim() || doc.name, data: edit.data }); setDoc(d); setEdit(null); writeDraft(wid, null); sheets.reload(); toast(t('savedToast')); };
   const discard = () => { setEdit(null); writeDraft(wid, null); toast(t('discarded')); };
+  /* the assistant's edited copy becomes unsaved edits, reviewed and saved like any other edit */
+  const takeAssistant = (data: Worksheet) => {
+    const cur = editRef.current, e = cur ? { ...cur, data: clone(data), dirty: true } : { name: doc.name, data: clone(data), dirty: true };
+    editRef.current = e; setEdit(e); writeDraft(wid, e);
+  };
   const setPayments = async (p: Payment[]) => { proj.setData({ ...project, payments: p }); await api.patchProject(pid, { payments: p }); };
   const name = edit ? edit.name : doc.name, fileBase = slugify(name);
 
@@ -36,6 +42,7 @@ export function WorksheetPage({ uid, pid, wid, tab }: { uid: string; pid: string
   const props: WsProps = { S, T, edit: !!edit, mutate, link, payments: project.payments || [], setPayments, sheets: sheets.data, curId: wid, sheetHref: id => href('u', uid, 'p', pid, 'w', id) };
   const status = edit ? (edit.dirty ? 'unsaved' : 'editing') : 'saved';
   const tail = <>
+    <button type="button" className={'btn asst-btn' + (assist ? ' primary' : '')} aria-pressed={assist} onClick={() => setAssist(!assist)}>✦ {t('asst')}</button>
     <button type="button" className="btn" onClick={() => setPdf(true)}>{t('printPdf')}</button>
     <button type="button" className="btn" onClick={() => { saveFile(`boq-${fileBase}.csv`, buildCsv(S), 'text/csv;charset=utf-8'); toast(t('exported')); }}>{t('exportCsv')}</button>
     <span className="spacer" /><span className="ws-total num"><small>{t('grand')}</small><span id="ws-grand">{money(T.grand)}</span></span>
@@ -57,6 +64,7 @@ export function WorksheetPage({ uid, pid, wid, tab }: { uid: string; pid: string
         <button type="button" className="btn" onClick={async () => setUpd(await api.master(uid))}>{t('updateMaster')}</button>{tail}</div>
       <p className="banner">{t('viewNote')}</p>
     </>}
+    {assist && <Assistant kind="worksheet" id={wid} base={S} onApply={d => takeAssistant(d as Worksheet)} onClose={() => setAssist(false)} />}
     <main>
       {tab === 'overview' ? <Overview {...props} /> : si >= 0 ? <StageView {...props} si={si} /> : tab === 'takeoff' ? <Quantities {...props} /> : tab === 'costs' ? <Costs {...props} />
         : tab === 'prices' ? <Prices {...props} /> : tab === 'settings' ? <Settings {...props} /> : tab === 'payments' ? <Payments {...props} /> : <Overview {...props} />}

@@ -307,3 +307,57 @@ table.pay td.c-acts{white-space:nowrap;width:1%;text-align:right}
 table.pay tr.editing td{padding:6px 4px;vertical-align:top}
 table.pay tr.editing .in{width:100%;min-width:0}
 table.pay tr.editing td.c-acts .err{margin-top:4px;white-space:normal}
+
+/* ---------- assistant panel ---------- */
+.asst{position:fixed;top:0;right:0;bottom:0;z-index:35;width:min(440px,100%);display:flex;flex-direction:column;background:var(--surface);color:var(--ink);border-left:1px solid var(--line);box-shadow:-8px 0 28px rgba(8,14,26,.18)}
+.asst.over{outline:3px dashed var(--brand);outline-offset:-8px}
+.asst .spacer{flex:1}
+.asst-h{display:flex;align-items:center;gap:6px;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.asst-h h3{margin:0;font-family:var(--font-display);font-size:19px}
+.asst-list{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.asst-empty p{margin:0 0 8px}
+.asst-chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--tag);color:var(--brand);border-radius:999px;padding:3px 10px;font:600 12.5px var(--font-body);cursor:pointer}
+.chip:hover{border-color:var(--brand)}
+.msg{max-width:92%;padding:9px 12px;border-radius:12px;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:var(--brand);color:var(--brand-ink);border-bottom-right-radius:4px;white-space:pre-wrap}
+.msg.me .cmd{font-weight:700;opacity:.85}
+.msg.me .att-names{font-size:12px;opacity:.85;margin-top:4px}
+.msg.bot{align-self:flex-start;background:var(--surface-2);border-bottom-left-radius:4px;width:92%}
+.msg.bot .txt p{margin:0 0 8px} .msg.bot .txt p:last-child{margin-bottom:0}
+.msg.bot .txt ul{margin:0 0 8px;padding-left:18px} .msg.bot .txt li{margin:2px 0}
+.msg.bot .txt code{font-size:12.5px;background:var(--tag);padding:0 4px;border-radius:4px}
+.msg.bot .banner{margin:0 0 6px}
+.changes{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);font-size:13px}
+.changes ul{margin:6px 0;padding-left:18px;max-height:220px;overflow:auto}
+.changes li{margin:2px 0}
+.changes .up{color:var(--danger)} .changes .down{color:var(--ok)}
+.changes .foot{display:flex;gap:6px;margin-top:8px}
+.pill.muted{color:var(--muted)}
+.asst-log{max-height:170px;font-size:12px;margin-top:6px;padding:8px 10px}
+.asst-err{margin:0 14px 8px}
+.asst-in{border-top:1px solid var(--line);padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px;position:relative}
+.asst-in textarea{width:100%;resize:vertical;min-height:64px;font:inherit;font-size:14px}
+.asst-act{display:flex;align-items:center;gap:8px}
+.asst-act .note{font-size:11.5px}
+.att-list{display:flex;flex-wrap:wrap;gap:6px}
+.att{display:inline-flex;align-items:center;gap:6px;max-width:100%;border:1px solid var(--line);border-radius:8px;padding:3px 4px 3px 3px;font-size:12.5px;background:var(--surface-2)}
+.att img{width:28px;height:28px;object-fit:cover;border-radius:5px;background:#fff}
+.att .nm{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.att small{color:var(--muted)}
+.att button{border:0;background:none;color:var(--muted);font-size:16px;cursor:pointer;padding:0 4px}
+.cmd-menu{list-style:none;margin:0;padding:4px;position:absolute;left:14px;right:14px;bottom:100%;max-height:260px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 -6px 20px rgba(8,14,26,.18)}
+.cmd-menu li{padding:6px 8px;border-radius:6px;cursor:pointer;font-size:13px;display:flex;gap:8px}
+.cmd-menu li b{color:var(--brand);flex:0 0 auto}
+.cmd-menu li span{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmd-menu li.on,.cmd-menu li:hover{background:var(--tag)}
+.asst-help{position:absolute;inset:0;background:var(--surface);display:flex;flex-direction:column;z-index:2}
+.asst-help-b{overflow:auto;padding:14px}
+.asst-help-b dl{margin:8px 0 14px}
+.asst-help-b dl>div{display:grid;grid-template-columns:86px 1fr;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.asst-help-b dt{font-weight:700;color:var(--brand)}
+.asst-help-b dd{margin:0}
+.asst-help-b h4{margin:8px 0 0}
+.asst-btn{white-space:nowrap}
+.describe{width:100%;min-height:70px;resize:vertical;font:inherit;font-size:13.5px}
+@media (min-width:1180px){ body.asst-open{padding-right:440px} body.asst-open .toast{left:calc(50% - 220px)} }

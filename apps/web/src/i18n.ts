@@ -98,6 +98,22 @@ const EN: Record<string, string> = {
   costsNote2: 'Labour per unit is the average across floors, with the floor uplift included. Electrical point materials are wire, conduit, box and switch or socket. Light and fan fittings, earthwork, stairs, doors, windows, plumbing and the roof are not in these sheets; they are in the stage tables.',
   estNote: 'Quantities come from the drawings or from typed measurements, so lengths can vary by 5–10%. Prices and rates are those of this worksheet.',
   payIntro2: 'Log each payment as you make it. Payments belong to the project and are compared with the budget of the worksheet that is open.',
+  /* assistant */
+  asst: 'Assistant', asstHelp: 'Commands', asstNew: 'New chat', asstSend: 'Send', asstStop: 'Stop', asstAttach: 'Attach',
+  asstPlaceholder: 'Ask for a change, or type / for commands', asstKeys: 'Enter sends · Shift+Enter new line · paste screenshots',
+  asstIntroWs: 'Ask for changes to this worksheet in plain words: new prices, a parapet, an extra room, a contractor\'s rates. Attach a quotation, a drawing or a screenshot and say what to do with it.',
+  asstIntroB: 'Describe the building and the assistant drafts or changes its measurements: floors, areas, rooms, walls, roof. Attach drawings, sketches or photos to measure from.',
+  asstIntroNote: 'Each answer comes back as a list of changes. Nothing is saved until you use the changes and then press Save.',
+  asstWorking: 'Working…', asstFailed: 'The assistant could not finish', asstStopped: 'Stopped.',
+  asstChanges: '{n} change(s)', asstUse: 'Use these changes', asstIgnore: 'Ignore', asstUsed: 'Used', asstIgnored: 'Not used', asstOld: 'Older answer: its changes are no longer kept.',
+  asstUsedToast: 'Changes put in as unsaved edits. Check them, then Save.', asstUndone: 'Back to before the last changes.', asstNothingUndo: 'Nothing to undo.', asstNewToast: 'New chat started.',
+  asstNoCmd: 'There is no /{cmd} command. Type /help to see them.', asstRemove: 'Remove {name}', asstUploading: 'Attaching {name}…', asstEg: 'e.g.',
+  asstLocal: 'In this chat', asstHelpIntro: 'Type a command at the start of a message, then the details. Or just write what you want.',
+  asstHelpFiles: 'Attach PDFs, photos or screenshots with 📎, by dropping them on the panel, or by pasting. A PDF\'s text is read too, so typed quotations are read exactly.',
+  c_ask: 'ask a question about the estimate; nothing is changed', c_askHint: 'why is the first floor dearer than the ground floor?',
+  c_help: 'show the commands', c_new: 'start a new chat (forgets this one and its files)', c_stop: 'stop the answer being written', c_undo: 'go back to before the last changes you used',
+  asstDescribe: 'Describe it (optional)', asstDescribeHint: 'e.g. 2 floors, 1200 + 900 sqft, 3 bedrooms, 2 bathrooms, block walls, flat roof with a terrace. The assistant drafts the building from this.',
+  asstDescribeWall: 'e.g. 120 ft wall, 6 ft high, one 12 ft gate, plastered both sides. The assistant sizes the wall from this.',
 };
 const SI: Record<string, string> = {
   payEdit: 'ගෙවීම වෙනස් කරන්න', payUpdated: 'ගෙවීම යාවත්කාලීන කළා',
@@ -195,6 +211,22 @@ const SI: Record<string, string> = {
   costsNote2: 'ඒකකයකට ශ්‍රමය කියන්නේ මහල් අතර සාමාන්‍යයයි; මහල් අමතරයත් ඇතුළත්. විදුලි point ද්‍රව්‍ය කියන්නේ වයර්, conduit, box සහ switch හෝ socket. ලයිට් සහ පංකා, පස් වැඩ, පඩිපෙළ, දොර ජනෙල්, නළ වැඩ සහ වහල මේ පත්‍රිකාවල නැහැ; ඒවා අදියර වගුවල තියෙනවා.',
   estNote: 'ප්‍රමාණ එන්නේ චිත්‍රවලින් හෝ ඇතුළත් කළ මිනුම්වලින් නිසා දිග 5–10% කින් වෙනස් වෙන්න පුළුවන්. මිල මේ වැඩ පත්‍රිකාවේ මිලයි.',
   payIntro2: 'ගෙවීමක් කරන හැම වෙලාවකම මෙතැන සටහන් කරන්න. ගෙවීම් ව්‍යාපෘතියට අයත්; ඒවා සසඳන්නේ දැන් විවෘත වැඩ පත්‍රිකාවේ අයවැය එක්කයි.',
+  /* assistant */
+  asst: 'සහායක', asstHelp: 'විධාන', asstNew: 'නව සංවාදය', asstSend: 'යවන්න', asstStop: 'නවත්වන්න', asstAttach: 'අමුණන්න',
+  asstPlaceholder: 'වෙනසක් ඉල්ලන්න, නැත්නම් විධාන සඳහා / ටයිප් කරන්න', asstKeys: 'Enter යවයි · Shift+Enter නව පේළිය · screenshots paste කළ හැක',
+  asstIntroWs: 'මෙම වැඩ පත්‍රිකාවට කරන්න ඕනෑ වෙනස සරල වචනවලින් කියන්න: නව මිල, parapet බැම්මක්, අමතර කාමරයක්, කොන්ත්‍රාත්කරුගේ ගාස්තු. මිල ගණන් පත්‍රයක්, චිත්‍රයක් හෝ screenshot එකක් අමුණා එයින් කළ යුතු දේ කියන්න.',
+  asstIntroB: 'ගොඩනැගිල්ල විස්තර කරන්න; සහායක එහි මිනුම් කෙටුම්පත් කරයි හෝ වෙනස් කරයි: මහල්, වර්ගඵල, කාමර, බිත්ති, වහල. මැනීමට චිත්‍ර, සටහන් හෝ ඡායාරූප අමුණන්න.',
+  asstIntroNote: 'සෑම පිළිතුරක්ම වෙනස්කම් ලැයිස්තුවක් ලෙස එයි. ඔබ ඒවා භාවිත කර Save ඔබන තුරු කිසිවක් සුරැකෙන්නේ නැහැ.',
+  asstWorking: 'වැඩ කරමින්…', asstFailed: 'සහායකට අවසන් කළ නොහැකි විය', asstStopped: 'නැවැත්වුවා.',
+  asstChanges: 'වෙනස්කම් {n}', asstUse: 'මෙම වෙනස්කම් භාවිත කරන්න', asstIgnore: 'නොසලකන්න', asstUsed: 'භාවිත කළා', asstIgnored: 'භාවිත නොකළා', asstOld: 'පැරණි පිළිතුරක්: එහි වෙනස්කම් තවදුරටත් තබා නැහැ.',
+  asstUsedToast: 'වෙනස්කම් නොසුරැකි සංස්කරණ ලෙස දැම්මා. පරීක්ෂා කර Save කරන්න.', asstUndone: 'අවසන් වෙනස්කම්වලට පෙර තත්ත්වයට ආපසු.', asstNothingUndo: 'ආපසු හැරවීමට කිසිවක් නැහැ.', asstNewToast: 'නව සංවාදයක් ඇරඹුවා.',
+  asstNoCmd: '/{cmd} නමින් විධානයක් නැහැ. ඒවා බැලීමට /help ටයිප් කරන්න.', asstRemove: '{name} ඉවත් කරන්න', asstUploading: '{name} අමුණමින්…', asstEg: 'උදා.',
+  asstLocal: 'මෙම සංවාදය තුළ', asstHelpIntro: 'පණිවිඩය ආරම්භයේ විධානය ටයිප් කර, පසුව විස්තර දෙන්න. නැත්නම් ඔබට ඕනෑ දේ ලියන්න.',
+  asstHelpFiles: '📎 මඟින්, පැනලය මතට දමා හෝ paste කර PDF, ඡායාරූප හෝ screenshots අමුණන්න. PDF එකක පෙළද කියවන නිසා ටයිප් කළ මිල ගණන් නිවැරදිව කියවෙයි.',
+  c_ask: 'ඇස්තමේන්තුව ගැන ප්‍රශ්නයක් අසන්න; කිසිවක් වෙනස් නොවේ', c_askHint: 'පළමු මහල බිම් මහලට වඩා මිල වැඩි ඇයි?',
+  c_help: 'විධාන පෙන්වන්න', c_new: 'නව සංවාදයක් අරඹන්න (මෙය සහ එහි ගොනු අමතක කරයි)', c_stop: 'ලියමින් පවතින පිළිතුර නවත්වන්න', c_undo: 'ඔබ භාවිත කළ අවසන් වෙනස්කම්වලට පෙර තත්ත්වයට යන්න',
+  asstDescribe: 'විස්තර කරන්න (අත්‍යවශ්‍ය නැහැ)', asstDescribeHint: 'උදා. මහල් 2, වර්ග අඩි 1200 + 900, නිදන කාමර 3, නාන කාමර 2, block බිත්ති, terrace සහිත පැතලි වහලය. සහායක මෙයින් ගොඩනැගිල්ල කෙටුම්පත් කරයි.',
+  asstDescribeWall: 'උදා. අඩි 120 බැම්මක්, අඩි 6 උස, අඩි 12 ගේට්ටුවක්, දෙපැත්තම කපරාරු. සහායක මෙයින් බැම්මේ ප්‍රමාණ සකසයි.',
 };
 
 const DICT: Record<Lang, Record<string, string>> = {

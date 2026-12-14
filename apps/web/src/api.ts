@@ -18,6 +18,16 @@ const TOKEN_KEY = 'boq.admin';
 export function adminToken() { try { return sessionStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; } }
 export function setAdminToken(tok: string) { try { if (tok) sessionStorage.setItem(TOKEN_KEY, tok); else sessionStorage.removeItem(TOKEN_KEY); } catch { /* storage may be blocked */ } }
 
+/* the assistant */
+export type ChatAttachment = { id: string; name: string; kind: 'pdf' | 'image'; size: number; pages: FilePage[]; text?: string };
+export type ChatMessage = {
+  id: string; role: 'user' | 'assistant'; text: string; at: number; command?: string; attachments?: string[];
+  status?: 'running' | 'done' | 'failed' | 'cancelled'; log?: RunLog[]; changes?: string[];
+  totalBefore?: number; totalAfter?: number; result?: Worksheet | BuildingModel | null; applied?: boolean; error?: string;
+};
+export type Chat = { id: string; target: { kind: 'worksheet' | 'project'; id: string }; title: string; messages: ChatMessage[]; attachments: ChatAttachment[]; running: boolean };
+export type Skill = { name: string; command: string; description: string; targets: ('worksheet' | 'building')[]; hint: string; readonly: boolean };
+
 export type AdminStatus = { pinSet: boolean; locked: boolean; admin: boolean };
 export type AdminProfile = { id: string; name: string; projects: number; prices: number; other: number; previousAt: number | null };
 
@@ -84,6 +94,14 @@ export const api = {
   adminDiff: (profileId: string) => get<StandardDiff[]>(`/admin/profiles/${e(profileId)}/diff`),
   push: (ids: string[], mode: 'prices' | 'replace') => req<{ updated: number }>('POST', '/admin/push', { ids, mode }),
   undoPush: (profileId: string) => req('POST', `/admin/profiles/${e(profileId)}/undo`),
+  skills: () => get<Skill[]>('/assistant/skills'),
+  chat: (kind: 'worksheet' | 'project', id: string) => get<Chat>(`/chats?kind=${kind}&id=${e(id)}`),
+  newChat: (id: string) => req<Chat>('DELETE', `/chats/${e(id)}`),
+  attach: (id: string, files: File[]) => { const fd = new FormData(); files.forEach(f => fd.append('files', f, f.name || 'screenshot.png')); return req<{ chat: Chat; failed: { name: string; error: string }[] }>('POST', `/chats/${e(id)}/attachments`, fd); },
+  unattach: (id: string, aid: string) => req<Chat>('DELETE', `/chats/${e(id)}/attachments/${e(aid)}`),
+  sendChat: (id: string, body: { text: string; command?: string; base: Worksheet | BuildingModel }) => req<Chat>('POST', `/chats/${e(id)}/messages`, body),
+  chatApplied: (id: string, mid: string, applied: boolean) => req('POST', `/chats/${e(id)}/messages/${e(mid)}/applied`, { applied }),
+  stopChat: (id: string) => req('POST', `/chats/${e(id)}/cancel`),
 };
 
 /** Offers a file made in the page for saving. */

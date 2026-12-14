@@ -4,6 +4,7 @@ import { api } from '../api';
 import { nm, t } from '../i18n';
 import { Num, fmtq, go, toast } from '../lib';
 import { ElementTable, QuantityGrid } from '../shared';
+import { Assistant } from '../chat/Assistant';
 import { BoundaryForm } from './BoundaryForm';
 import type { ProjectCtx } from './Project';
 
@@ -17,6 +18,9 @@ export function Building({ uid, sub, project, master, sheets, setProject }: Proj
   const step: Step = STEPS.indexOf(sub as Step) >= 0 ? sub as Step : STEPS[0];
   const [est, setEst] = useState<Record<string, { toilets: number; kitchens: number }>>({}), [overwrite, setOverwrite] = useState(false);
   const [name, setName] = useState(''), [card, setCard] = useState(master.rateCards[0]?.id || '');
+  /* a new project's description, left by the Projects page, is sent to the assistant once */
+  const [first] = useState(() => { try { const k = 'boq.assist.' + project.id, v = sessionStorage.getItem(k); sessionStorage.removeItem(k); return v ? JSON.parse(v) as { text: string; command?: string } : null; } catch { return null; } });
+  const [assist, setAssist] = useState(!!first);
   useEffect(() => { setModel(clone(project.model)); setDirty(false); }, [project.updatedAt]);   // eslint-disable-line
   useEffect(() => { if (!dirty) return; const on = (e: BeforeUnloadEvent) => { e.preventDefault(); }; window.addEventListener('beforeunload', on); return () => window.removeEventListener('beforeunload', on); }, [dirty]);
   const setStep = (s: Step) => go('u', uid, 'p', project.id, 'building', s);   /* the step lives in the address, so it can be linked and survives a reload */
@@ -43,9 +47,10 @@ export function Building({ uid, sub, project, master, sheets, setProject }: Proj
   const i = STEPS.indexOf(step);
 
   return <main>
+    {assist && <Assistant kind="project" id={project.id} base={model} first={first} onApply={m => { setModel(clone(m as BuildingModel)); setDirty(true); }} onClose={() => setAssist(false)} />}
     <div className="pagehead">
       <div className="t"><h2>{t(isWall ? 'bwTitle' : 'buildingTitle')}</h2><p className="note">{t(isWall ? 'bwIntro' : 'buildingIntro')}</p></div>
-      <div className="actions">{dirty && <span className="hint">{t('modelUnsaved')}</span>}<button type="button" className="btn primary" disabled={!dirty} onClick={async () => { await save(); toast(t('buildingSaved')); }}>{t('saveBuilding')}</button></div>
+      <div className="actions">{dirty && <span className="hint">{t('modelUnsaved')}</span>}<button type="button" className={'btn asst-btn' + (assist ? ' primary' : '')} aria-pressed={assist} onClick={() => setAssist(!assist)}>✦ {t('asst')}</button><button type="button" className="btn primary" disabled={!dirty} onClick={async () => { await save(); toast(t('buildingSaved')); }}>{t('saveBuilding')}</button></div>
     </div>
     <div className="steps" role="tablist">{STEPS.map(s => <button key={s} type="button" role="tab" aria-current={s === step ? 'step' : undefined} onClick={() => setStep(s)}>{t('step_' + s)}</button>)}</div>
 
