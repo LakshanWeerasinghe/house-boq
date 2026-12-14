@@ -8,9 +8,12 @@ import { streamSSE } from 'hono/streaming';
 import fs from 'node:fs';
 import path from 'node:path';
 import { cancelAllRuns, cancelRun, getRun, latestRun, runBus, startRun } from './agent.ts';
+import { addAttachments, attachmentPage, cancelAllChats, cancelChat, chatBus, chatFor, chatView, deleteChat, deleteChatsOf, getChat, loadSkills, markApplied, removeAttachment, sendMessage, type ChatMessage, type ChatTarget } from './chat.ts';
+import { mcp } from './mcp.ts';
 import { admin, mayEditProfileMaster, profileMaster, saveProfileMaster, standardMaster } from './admin.ts';
 import { renderImage, renderPdf } from './pdf.ts';
 import { localOnly } from './security.ts';
+import { PORT } from './paths.ts';
 import { DATA, ROOT, db, projectDir, store } from './store.ts';
 import type { FileRec, Profile, Project, Run, RunLog, WorksheetDoc } from './types.ts';
 
@@ -22,7 +25,7 @@ const MB = 1024 * 1024;
 app.use('*', localOnly());
 app.use('/api/*', async (c, next) => {
   // drawings can be large; everything else is a JSON document
-  const maxSize = c.req.method === 'POST' && /\/files$/.test(c.req.path) ? 500 * MB : 25 * MB;
+  const maxSize = c.req.method === 'POST' && /\/(files|attachments)$/.test(c.req.path) ? 500 * MB : 25 * MB;
   return bodyLimit({ maxSize, onError: c2 => c2.json({ error: 'The request is too large.' }, 413) })(c, next);
 });
 app.onError((err, c) => {
@@ -65,6 +68,7 @@ function addSampleWall(profileId: string): Project {
   return p;
 }
 function deleteProject(id: string) {
+  store.list<WorksheetDoc>('worksheets', id).forEach(w => deleteChatsOf(w.id)); deleteChatsOf(id);
   store.delByParent('worksheets', id); store.delByParent('runs', id); store.del('projects', id);
   fs.rmSync(projectDir(id), { recursive: true, force: true });
 }
@@ -230,7 +234,64 @@ app.put('/api/worksheets/:id', async c => {
   if (b.data !== undefined) { if (!isWorksheet(b.data)) return bad(c, 'This is not a worksheet.'); d.data = b.data; d.total = totals(d.data).grand; }
   d.updatedAt = now(); return c.json(store.put('worksheets', d.id, d.projectId, d));
 });
-app.delete('/api/worksheets/:id', c => { store.del('worksheets', c.req.param('id')); return c.json({ ok: true }); });
+app.delete('/api/worksheets/:id', c => { deleteChatsOf(c.req.param('id')); store.del('worksheets', c.req.param('id')); return c.json({ ok: true }); });
+
+/* ---------- assistant: a chat per worksheet or project, answered by Claude Code headless ---------- */
+app.get('/api/assistant/skills', c => c.json(loadSkills().map(({ body: _body, ...s }) => s)));
+app.get('/api/chats', c => {
+  const kind = c.req.query('kind'), id = c.req.query('id') || '';
+  if (kind !== 'worksheet' && kind !== 'project') return bad(c, 'kind is worksheet or project.');
+  const chat = chatFor({ kind, id }); return chat ? c.json(chatView(chat)) : bad(c, 'Not found.', 404);
+});
+/* "/new": forget this conversation and its attachments, and start a fresh one */
+app.delete('/api/chats/:id', c => {
+  const old = getChat(c.req.param('id')); if (!old) return bad(c, 'Chat not found.', 404);
+  const target: ChatTarget = old.target; deleteChat(old.id);
+  const chat = chatFor(target); return chat ? c.json(chatView(chat)) : bad(c, 'Not found.', 404);
+});
+app.post('/api/chats/:id/attachments', async c => {
+  const chat = getChat(c.req.param('id')); if (!chat) return bad(c, 'Chat not found.', 404);
+  const body = await c.req.parseBody({ all: true }), raw = body['files'];
+  const files = (Array.isArray(raw) ? raw : [raw]).filter((f): f is File => f instanceof File);
+  if (!files.length) return bad(c, 'No file was sent.');
+  const failed = await addAttachments(chat, files);
+  return c.json({ chat: chatView(getChat(chat.id)!), failed });
+});
+app.delete('/api/chats/:id/attachments/:aid', c => {
+  const chat = getChat(c.req.param('id')); if (!chat) return bad(c, 'Chat not found.', 404);
+  removeAttachment(chat, c.req.param('aid')); return c.json(chatView(chat));
+});
+app.get('/api/chats/:id/pages/:name', c => {
+  const file = attachmentPage(c.req.param('id'), c.req.param('name')); if (!file) return bad(c, 'Not found.', 404);
+  return c.body(fs.readFileSync(file), 200, { 'Content-Type': 'image/png', 'Cache-Control': 'private, max-age=3600' });
+});
+app.post('/api/chats/:id/messages', async c => {
+  const chat = getChat(c.req.param('id')); if (!chat) return bad(c, 'Chat not found.', 404);
+  const b = await c.req.json();
+  const r = sendMessage(chat, { text: typeof b.text === 'string' ? b.text : '', base: b.base, command: typeof b.command === 'string' ? b.command : undefined });
+  if (!r.ok) return bad(c, r.error, 409);
+  return c.json(chatView(getChat(chat.id)!));
+});
+app.post('/api/chats/:id/messages/:mid/applied', async c => {
+  const chat = getChat(c.req.param('id')); if (!chat) return bad(c, 'Chat not found.', 404);
+  const b = await c.req.json().catch(() => ({}));
+  return markApplied(chat, c.req.param('mid'), b.applied !== false) ? c.json({ ok: true }) : bad(c, 'Message not found.', 404);
+});
+app.post('/api/chats/:id/cancel', c => c.json({ ok: cancelChat(c.req.param('id')) }));
+app.get('/api/chats/:id/events', c => streamSSE(c, async stream => {
+  const bus = chatBus(c.req.param('id'));
+  if (!bus) { await stream.writeSSE({ event: 'end', data: '{}' }); return; }
+  await new Promise<void>(resolve => {
+    const onLog = (e: RunLog) => { stream.writeSSE({ event: 'log', data: JSON.stringify(e) }).catch(() => {}); };
+    const onEnd = (m: ChatMessage) => { stream.writeSSE({ event: 'end', data: JSON.stringify({ id: m.id, status: m.status }) }).catch(() => {}).finally(done); };
+    const done = () => { bus.off('log', onLog); bus.off('end', onEnd); resolve(); };
+    bus.on('log', onLog); bus.on('end', onEnd); stream.onAbort(done);
+  });
+}));
+
+/* the tools the chat agent calls; reachable only with a running chat's token */
+app.use('/mcp/*', bodyLimit({ maxSize: 5 * MB, onError: c => c.json({ error: 'The request is too large.' }, 413) }));
+app.route('/mcp', mcp);
 
 app.all('/api/*', c => bad(c, 'Not found.', 404));
 
@@ -241,7 +302,7 @@ if (fs.existsSync(dist)) {
   app.get('*', c => c.html(fs.readFileSync(path.join(dist, 'index.html'), 'utf8')));
 }
 
-const port = Number(process.env.PORT || 4870);
+const port = PORT;
 const server = serve({ fetch: app.fetch, port, hostname: '127.0.0.1' }, () => console.log(`House BOQ server on http://127.0.0.1:${port}  (data: ${DATA})`));
 
 /* stop agent runs (they cost money) and close the database cleanly on Control-C or a closed window */
@@ -249,7 +310,7 @@ let stopping = false;
 function shutdown(signal: string) {
   if (stopping) return; stopping = true;
   console.log(`\n${signal}: stopping House BOQ.`);
-  cancelAllRuns();
+  cancelAllRuns(); cancelAllChats();
   server.close(() => { db.close(); process.exit(0); });
   setTimeout(() => process.exit(0), 3000).unref();
 }

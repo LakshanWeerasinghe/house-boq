@@ -27,12 +27,13 @@ function cut(src: any, sw: number, sh: number, stem: string): PageImage {
 }
 
 /** Renders every page of a PDF to an overview image plus zoom tiles. */
-export async function renderPdf(data: Buffer, stem: string, onPage?: (n: number, total: number) => void): Promise<PageImage[]> {
+export async function renderPdf(data: Buffer, stem: string, onPage?: (n: number, total: number) => void, maxPages = Infinity): Promise<PageImage[]> {
   const pdfjs: any = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const doc = await pdfjs.getDocument({
     data: new Uint8Array(data), useSystemFonts: true, isEvalSupported: false,
     standardFontDataUrl: path.join(pdfRoot, 'standard_fonts') + path.sep, cMapUrl: path.join(pdfRoot, 'cmaps') + path.sep, cMapPacked: true, verbosity: 0,
   }).promise;
+  if (doc.numPages > maxPages) { await doc.destroy(); throw new Error(`it has ${doc.numPages} pages; attach at most ${maxPages} (split the PDF, or attach the pages that matter)`); }
   const out: PageImage[] = [];
   for (let i = 1; i <= doc.numPages; i++) {
     const page = await doc.getPage(i), base = page.getViewport({ scale: 1 });
@@ -51,4 +52,30 @@ export async function renderPdf(data: Buffer, stem: string, onPage?: (n: number,
 export async function renderImage(data: Buffer, stem: string): Promise<PageImage[]> {
   const img = await loadImage(data);
   return [cut(img, img.width, img.height, stem)];
+}
+
+/**
+ * The text a PDF carries (CAD exports and typed price lists usually have it), page by page, in reading order.
+ * Exact numbers from here are more reliable than reading them off an image. Empty for scanned PDFs.
+ */
+export async function pdfText(data: Buffer): Promise<string> {
+  const pdfjs: any = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(data), isEvalSupported: false, verbosity: 0, cMapUrl: path.join(pdfRoot, 'cmaps') + path.sep, cMapPacked: true }).promise;
+  const pages: string[] = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const page = await doc.getPage(i), content = await page.getTextContent();
+    // group text items into lines by their baseline, top to bottom, then left to right
+    const lines = new Map<number, { x: number; s: string }[]>();
+    for (const it of content.items as { str: string; transform: number[] }[]) {
+      if (!it.str?.trim()) continue;
+      const y = Math.round(it.transform[5] / 3) * 3;
+      (lines.get(y) || lines.set(y, []).get(y)!).push({ x: it.transform[4], s: it.str });
+    }
+    const text = [...lines.entries()].sort((a, b) => b[0] - a[0]).map(([, xs]) => xs.sort((a, b) => a.x - b.x).map(x => x.s).join(' ')).join('\n');
+    pages.push(`--- page ${i} ---\n${text}`);
+    page.cleanup();
+  }
+  await doc.destroy();
+  const all = pages.join('\n\n');
+  return all.replace(/--- page \d+ ---\n/g, '').trim() ? all : '';
 }

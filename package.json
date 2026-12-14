@@ -17,7 +17,7 @@
     "dev": "pnpm -r --parallel dev",
     "build": "pnpm --filter @house-boq/web build",
     "start": "pnpm --filter @house-boq/server start",
-    "test": "pnpm --filter @house-boq/engine test",
+    "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
     "screenshots": "node scripts/screenshots.mjs",
     "check": "pnpm typecheck && pnpm test && pnpm build"

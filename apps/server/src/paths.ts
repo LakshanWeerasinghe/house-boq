@@ -47,3 +47,6 @@ function resolveDataDir(): string {
 /** Everything the app stores lives here: the database and the uploaded drawings. */
 export const DATA = resolveDataDir();
 fs.mkdirSync(DATA, { recursive: true });
+
+/** Port of the local server; the chat agent reaches the MCP endpoint through it. */
+export const PORT = Number(process.env.PORT || 4870);
